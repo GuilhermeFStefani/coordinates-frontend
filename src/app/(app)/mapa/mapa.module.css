@@ -1,0 +1,305 @@
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Barra de seleção */
+.selectorBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.obraSelect {
+  flex: 1;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  padding: 10px 14px;
+  cursor: pointer;
+  position: relative;
+}
+
+.obraName {
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.obraCount {
+  color: var(--muted-2);
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.obraSelectNative {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.zonaChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-pill);
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.readout {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+}
+
+/* Corpo: lista + mapa */
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.pointsPanel {
+  width: 308px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.pointsHead {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-weak);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pointsTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.pointsCount {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.pointsList {
+  flex: 1;
+  overflow: auto;
+}
+
+.pointItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--bg);
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  width: 100%;
+  background: none;
+  text-align: left;
+  font-family: inherit;
+}
+
+.pointItem:hover {
+  background: var(--surface-alt);
+}
+
+.pointItemActive {
+  background: var(--surface-sel);
+  border-left: 3px solid var(--primary);
+}
+
+.pointItemActive:hover {
+  background: var(--surface-sel);
+}
+
+.pointIndex {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #eaedf3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.pointIndexActive {
+  background: var(--primary);
+  color: #fff;
+}
+
+.pointIndexRural {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.pointBody {
+  min-width: 0;
+  flex: 1;
+  display: block;
+}
+
+.pointCoord {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pointMeta {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mapa */
+.mapArea {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  background: #eaeef4;
+}
+
+.emptyMap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Card flutuante */
+.readCard {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  z-index: 500;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 10px 30px -14px rgba(23, 27, 34, 0.32);
+  width: 280px;
+  backdrop-filter: blur(2px);
+}
+
+.readCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.readCardLabel {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.readCardZona {
+  border-radius: var(--radius-badge);
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.readCardCoord {
+  font-family: var(--font-mono);
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.readCardCoord:first-of-type {
+  margin-top: 10px;
+}
+
+.readCardDesc {
+  color: var(--text-3);
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.readCardActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.readCardBtn {
+  flex: 1;
+  border-radius: 8px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.readCardBtnPrimary {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+}
+
+.readCardBtnSecondary {
+  background: var(--surface);
+  color: #3a3d45;
+  border: 1px solid var(--border-input);
+}
+
+.scale {
+  position: absolute;
+  right: 18px;
+  bottom: 24px;
+  z-index: 500;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-input);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
