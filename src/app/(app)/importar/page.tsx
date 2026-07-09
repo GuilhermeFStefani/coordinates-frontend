@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import type { UploadItem } from "@/lib/types";
+import { uploadFile } from "@/lib/api";
 import { fileIcon } from "@/lib/format";
 import styles from "./importar.module.css";
 
@@ -18,8 +19,9 @@ function stateLabel(item: UploadItem) {
     case "done":
       return { text: "Concluído", icon: "check_circle", color: "var(--success)" };
     case "ocr":
+      // Upload chegou a 100% e o backend está extraindo as coordenadas.
       return {
-        text: `OCR ${item.progress}%`,
+        text: "Processando…",
         icon: "document_scanner",
         color: "var(--primary)",
       };
@@ -39,43 +41,53 @@ export default function ImportarPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<UploadItem[]>([]);
   const [dragActive, setDragActive] = useState(false);
-  const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
   const redirected = useRef(false);
 
-  // Anima o progresso de um item até concluir (simula upload + OCR).
-  const processItem = useCallback((id: string) => {
-    timers.current[id] = setInterval(() => {
-      setQueue((prev) =>
-        prev.map((it) => {
-          if (it.id !== id) return it;
-          const next = Math.min(100, it.progress + 9);
-          const status: UploadItem["status"] =
-            next >= 100 ? "done" : it.type === "pdf" ? "ocr" : "uploading";
-          if (next >= 100) {
-            clearInterval(timers.current[id]);
-            delete timers.current[id];
-          }
-          return { ...it, progress: next, status };
-        }),
-      );
-    }, 350);
+  const patchItem = useCallback((id: string, patch: Partial<UploadItem>) => {
+    setQueue((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, ...patch } : it)),
+    );
   }, []);
+
+  // Upload real: envia ao backend e acompanha o progresso. Quando o envio
+  // chega a 100% mas a resposta ainda não voltou, é a extração rodando no
+  // servidor — o item fica em "ocr" (Processando…).
+  const processItem = useCallback(
+    async (id: string, file: File) => {
+      try {
+        await uploadFile(file, (pct) => {
+          patchItem(id, {
+            progress: pct,
+            status: pct >= 100 ? "ocr" : "uploading",
+          });
+        });
+        patchItem(id, { progress: 100, status: "done" });
+      } catch (err) {
+        console.error(`Upload de ${file.name} falhou:`, err);
+        patchItem(id, { status: "error" });
+      }
+    },
+    [patchItem],
+  );
 
   function addFiles(fileList: FileList | File[]) {
     const arr = Array.from(fileList).filter((f) =>
       /\.(dwg|pdf)$/i.test(f.name),
     );
     if (arr.length === 0) return;
-    const items: UploadItem[] = arr.map((f, i) => ({
-      id: `${Date.now()}-${i}`,
-      name: f.name,
-      type: detectType(f.name),
-      sizeMB: +(f.size / (1024 * 1024)).toFixed(1),
-      progress: 0,
-      status: "uploading",
+    const items = arr.map((f, i) => ({
+      item: {
+        id: `${Date.now()}-${i}`,
+        name: f.name,
+        type: detectType(f.name),
+        sizeMB: +(f.size / (1024 * 1024)).toFixed(1),
+        progress: 0,
+        status: "uploading",
+      } satisfies UploadItem,
+      file: f,
     }));
-    setQueue((prev) => [...prev, ...items]);
-    items.forEach((it) => processItem(it.id));
+    setQueue((prev) => [...prev, ...items.map((x) => x.item)]);
+    items.forEach(({ item, file }) => processItem(item.id, file));
   }
 
   // Redireciona ao relatório quando o lote termina (sucesso ou erro).
@@ -90,11 +102,6 @@ export default function ImportarPage() {
       return () => clearTimeout(t);
     }
   }, [queue, router]);
-
-  useEffect(() => {
-    const t = timers.current;
-    return () => Object.values(t).forEach(clearInterval);
-  }, []);
 
   const doneCount = queue.filter((it) => it.status === "done").length;
   const processingCount = queue.length - doneCount;

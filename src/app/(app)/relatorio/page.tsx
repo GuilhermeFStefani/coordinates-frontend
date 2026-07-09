@@ -1,52 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { DetailDrawer } from "@/components/DetailDrawer";
 import { useSearch } from "@/components/search-context";
-import {
-  fetchFiles,
-  fetchReportCounts,
-  requestPdfConversion,
-} from "@/lib/api";
+import { fetchFiles, requestPdfConversion } from "@/lib/api";
 import type { GeoFile } from "@/lib/types";
 import { fileIcon, formatCoord, STATUS_META, zonaLabel } from "@/lib/format";
 import { exportFilesToCsv } from "@/lib/export-csv";
 import styles from "./relatorio.module.css";
 
-interface Counts {
-  processados: number;
-  comCoordenadas: number;
-  semCoordenadas: number;
-  erros: number;
-}
-
 export default function RelatorioPage() {
   const { query } = useSearch();
   const [files, setFiles] = useState<GeoFile[]>([]);
-  const [counts, setCounts] = useState<Counts | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Intervalos de simulação de conversão (limpos no unmount).
-  const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
-
   useEffect(() => {
-    Promise.all([fetchFiles(), fetchReportCounts()])
-      .then(([f, c]) => {
+    fetchFiles()
+      .then((f) => {
         setFiles(f);
-        setCounts(c);
         // Seleciona a primeira linha por padrão (drawer aberto, como no design).
         setSelectedId((prev) => prev ?? f[0]?.id ?? null);
       })
       .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    const t = timers.current;
-    return () => {
-      Object.values(t).forEach(clearInterval);
-    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -68,30 +45,16 @@ export default function RelatorioPage() {
     setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   }
 
+  // Conversão real: reflete a resposta do backend, sem progresso simulado.
   function startConversion(id: string) {
-    updateFile(id, { pdfConversion: "gerando", conversionProgress: 0 });
-    requestPdfConversion(id).catch(() => {});
-    // Simula progresso incremental até concluir.
-    if (timers.current[id]) clearInterval(timers.current[id]);
-    timers.current[id] = setInterval(() => {
-      setFiles((prev) =>
-        prev.map((f) => {
-          if (f.id !== id) return f;
-          const next = Math.min(100, (f.conversionProgress ?? 0) + 11);
-          if (next >= 100) {
-            clearInterval(timers.current[id]);
-            delete timers.current[id];
-            return { ...f, pdfConversion: "gerado", conversionProgress: 100 };
-          }
-          return { ...f, conversionProgress: next };
-        }),
-      );
-    }, 500);
+    updateFile(id, { pdfConversion: "gerando", conversionProgress: undefined });
+    requestPdfConversion(id)
+      .then(() => updateFile(id, { pdfConversion: "gerado" }))
+      .catch((err) => {
+        updateFile(id, { pdfConversion: "falhou" });
+        console.error("Conversão falhou:", err);
+      });
   }
-
-  const subtitle = counts
-    ? `${counts.processados} arquivos processados · ${counts.comCoordenadas} com coordenadas · ${counts.semCoordenadas} sem coordenadas · ${counts.erros} erros`
-    : "Carregando…";
 
   return (
     <div className={styles.page}>
@@ -100,17 +63,8 @@ export default function RelatorioPage() {
         <div className={styles.actionBar}>
           <div>
             <h1 className={styles.title}>Relatório de extração</h1>
-            <div className={styles.subtitle}>{subtitle}</div>
           </div>
           <div className={styles.actions}>
-            <button className={styles.btnSecondary}>
-              <Icon name="picture_as_pdf" size={18} />
-              Gerar PDFs do lote
-            </button>
-            <button className={styles.btnSecondary}>
-              <Icon name="filter_list" size={18} />
-              Filtros
-            </button>
             <button
               className={styles.btnPrimary}
               onClick={() => exportFilesToCsv(filtered)}
@@ -153,27 +107,13 @@ export default function RelatorioPage() {
           )}
         </div>
 
-        {/* Paginação (estática — reflete o lote de exemplo) */}
+        {/* Rodapé da listagem (todos os arquivos são exibidos; sem paginação) */}
         <div className={styles.pagination}>
           <span>
-            Mostrando 1–{filtered.length} de {counts?.processados ?? filtered.length}{" "}
-            arquivos
+            {filtered.length === files.length
+              ? `${files.length} ${files.length === 1 ? "arquivo" : "arquivos"}`
+              : `Mostrando ${filtered.length} de ${files.length} arquivos`}
           </span>
-          <div className={styles.pager}>
-            <button className={styles.pagerBtn} disabled aria-label="Anterior">
-              <Icon name="chevron_left" size={19} />
-            </button>
-            <button className={`${styles.pageNum} ${styles.pageNumActive}`}>
-              1
-            </button>
-            <button className={styles.pageNum}>2</button>
-            <button className={styles.pageNum}>3</button>
-            <span className={styles.ellipsis}>…</span>
-            <button className={styles.pageNum}>22</button>
-            <button className={styles.pagerBtn} aria-label="Próxima">
-              <Icon name="chevron_right" size={19} />
-            </button>
-          </div>
         </div>
       </div>
 

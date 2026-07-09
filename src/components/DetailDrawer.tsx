@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { downloadUrl } from "@/lib/api";
 import type { GeoFile } from "@/lib/types";
 import {
   fileIcon,
@@ -239,11 +240,19 @@ export function DetailDrawer({
       </div>
 
       <div className={styles.footer}>
-        <button className={styles.footBtn}>
+        <button
+          className={styles.footBtn}
+          title="Baixar arquivo original"
+          onClick={() => window.open(downloadUrl(file.id), "_blank")}
+        >
           <Icon name="download" size={17} />
-          DWG
+          {file.type === "dwg" ? "DWG" : "Original"}
         </button>
-        <button className={styles.footBtn}>
+        <button
+          className={styles.footBtn}
+          title="Baixar PDF (original ou revisão PDF do mesmo projeto)"
+          onClick={() => window.open(downloadUrl(file.id, "pdf"), "_blank")}
+        >
           <Icon name="picture_as_pdf" size={17} />
           PDF
         </button>
