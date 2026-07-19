@@ -340,6 +340,21 @@
   flex: 1;
 }
 
+/* Nome do arquivo de uma revisão: trunca em vez de quebrar a linha. */
+.revisaoName {
+  flex: 1;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.revisaoMeta {
+  font-size: 11px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
 .copyBtn {
   background: none;
   border: none;
