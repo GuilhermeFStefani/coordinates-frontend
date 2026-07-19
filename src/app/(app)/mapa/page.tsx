@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Icon } from "@/components/Icon";
 import type { MapPoint } from "@/components/MapView";
-import { fetchFiles } from "@/lib/api";
+import { fetchAllFiles } from "@/lib/api";
 import type { GeoFile } from "@/lib/types";
 import styles from "./mapa.module.css";
 
@@ -30,7 +30,8 @@ function MapaContent() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchFiles().then((f) => {
+    // Sem paginação: o seletor precisa de todas as obras de uma vez.
+    fetchAllFiles().then((f) => {
       setFiles(f);
       // Pré-seleciona a obra do arquivo vindo do drawer (?file=id).
       const fileId = searchParams.get("file");
