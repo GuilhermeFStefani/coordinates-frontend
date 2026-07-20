@@ -216,6 +216,46 @@ export function DetailDrawer({
           )}
         </div>
 
+        {/* Outras revisões do mesmo PEP */}
+        {file.revisoes && file.revisoes.length > 0 && (
+          <div className={styles.section}>
+            <div className={styles.sectionHead}>
+              <span className={styles.sectionTitle}>
+                Outras revisões{" "}
+                <span className={styles.sectionTitleMuted}>
+                  · {file.revisoes.length}
+                </span>
+              </span>
+            </div>
+            <div className={styles.coordList}>
+              {file.revisoes.map((r) => (
+                <div key={r.id} className={styles.coordRow}>
+                  <Icon
+                    name={fileIcon(r.type)}
+                    size={16}
+                    color="var(--muted)"
+                    style={{ flexShrink: 0 }}
+                  />
+                  <span className={styles.revisaoName} title={r.name}>
+                    {r.name}
+                  </span>
+                  <span className={styles.revisaoMeta}>
+                    {r.totalVertices > 0 ? `${r.totalVertices} vért.` : "sem coords"}
+                  </span>
+                  <button
+                    className={styles.copyBtn}
+                    onClick={() => window.open(downloadUrl(r.id), "_blank")}
+                    aria-label={`Baixar ${r.name}`}
+                    title="Baixar esta revisão"
+                  >
+                    <Icon name="download" size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Metadados */}
         <div className={styles.meta}>
           <div className={styles.metaRow}>

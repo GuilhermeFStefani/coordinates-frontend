@@ -6,7 +6,7 @@
 // dados mock. Configure NEXT_PUBLIC_API_BASE_URL (ex.: http://localhost:8000/api).
 // ==========================================================================
 
-import type { BatchSummary, GeoFile } from "./types";
+import type { BatchSummary, FileType, GeoFile, Status, Zona } from "./types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
@@ -23,9 +23,53 @@ async function getJson<T>(path: string): Promise<T> {
   return res.json();
 }
 
-/** Lista os arquivos processados do relatório. */
-export function fetchFiles(): Promise<GeoFile[]> {
-  return getJson<GeoFile[]>("/files");
+/** Filtros do relatório. Tudo é resolvido no backend — nada é filtrado aqui. */
+export interface FileFilters {
+  q?: string;
+  status?: Status | "";
+  zona?: Exclude<Zona, null> | "";
+  tipo?: FileType | "";
+  de?: string; // AAAA-MM-DD
+  ate?: string; // AAAA-MM-DD
+  ordering?: string; // ex.: "-processedAt", "obra"
+  page?: number;
+  pageSize?: number; // 0 = sem paginação
+}
+
+export interface Paginado<T> {
+  count: number;
+  page: number;
+  pageSize: number;
+  results: T[];
+}
+
+function queryString(filtros: FileFilters): string {
+  const p = new URLSearchParams();
+  if (filtros.q) p.set("q", filtros.q);
+  if (filtros.status) p.set("status", filtros.status);
+  if (filtros.zona) p.set("zona", filtros.zona);
+  if (filtros.tipo) p.set("tipo", filtros.tipo);
+  if (filtros.de) p.set("de", filtros.de);
+  if (filtros.ate) p.set("ate", filtros.ate);
+  if (filtros.ordering) p.set("ordering", filtros.ordering);
+  if (filtros.page) p.set("page", String(filtros.page));
+  if (filtros.pageSize !== undefined) p.set("page_size", String(filtros.pageSize));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+
+/** Lista uma página do relatório (uma linha por obra). */
+export function fetchFiles(filtros: FileFilters = {}): Promise<Paginado<GeoFile>> {
+  return getJson<Paginado<GeoFile>>(`/files${queryString(filtros)}`);
+}
+
+/**
+ * Todas as obras de uma vez, sem paginação. Usado pelo mapa, que precisa da
+ * lista completa para montar o seletor de obras.
+ */
+export async function fetchAllFiles(): Promise<GeoFile[]> {
+  const { results } = await fetchFiles({ pageSize: 0 });
+  return results;
 }
 
 /** Busca um arquivo específico pelo id. */
@@ -60,6 +104,20 @@ export async function requestPdfConversion(id: string): Promise<void> {
     const body = await res.json().catch(() => null);
     throw new Error(body?.detail ?? `Falha ao converter: ${res.status}`);
   }
+}
+
+/**
+ * URL de exportação do relatório. Gerada no servidor e aplicando os MESMOS
+ * filtros da listagem, para exportar o conjunto inteiro — exportar no navegador
+ * mandaria só a página visível.
+ */
+export function exportUrl(
+  filtros: FileFilters = {},
+  formato: "xlsx" | "csv" = "xlsx",
+): string {
+  const { page: _page, pageSize: _pageSize, ...semPaginacao } = filtros;
+  const qs = queryString(semPaginacao);
+  return `${API_BASE_URL}/report/export${qs ? `${qs}&` : "?"}formato=${formato}`;
 }
 
 /** URL de download do arquivo original (ou da revisão PDF do mesmo projeto). */

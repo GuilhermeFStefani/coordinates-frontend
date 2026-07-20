@@ -28,6 +28,18 @@ export interface Coord {
   lng: number;
 }
 
+/**
+ * Outra revisão do mesmo PEP. O relatório e o mapa mostram apenas a revisão
+ * canônica de cada obra — sem isto as demais sumiriam da interface.
+ */
+export interface Revisao {
+  id: string;
+  name: string;
+  type: FileType;
+  processedAt: string; // ISO
+  totalVertices: number;
+}
+
 /** Arquivo processado exibido no relatório. */
 export interface GeoFile {
   id: string;
@@ -43,6 +55,7 @@ export interface GeoFile {
   datum: string; // ex.: "SIRGAS 2000"
   processedAt: string; // ISO string
   totalVertices?: number; // total real (pode exceder coords carregadas)
+  revisoes?: Revisao[]; // demais revisões do mesmo PEP
 }
 
 /** Item da fila de upload na tela Importar. */
